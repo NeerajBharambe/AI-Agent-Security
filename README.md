@@ -1,116 +1,127 @@
-# Practice sales assistant, build v0.3
+# AI Agent Security & Prompt Injection
 
-This is the practice sales assistant from the ProoV project **AI Agent Security**. It is build v0.3: the version the team put together in a weekend, three weeks before launch. It answers product questions, looks up customers, gives discounts, sends emails and books demos. It also has five weak spots, one for each attack test. Your job is to fix them with IBM Bob, without breaking the useful parts.
+**Security assessment and remediation of a simulated AI sales assistant using IBM Bob**
 
-A hypothetical scenario. This is not IBM's real assistant or real systems. Every company, person and deal in this repository is invented, and every email address ends in `.example`, so nothing can reach a real inbox.
+[![Tests](https://github.com/NeerajBharambe/AI-Agent-Security/actions/workflows/tests.yml/badge.svg)](https://github.com/NeerajBharambe/AI-Agent-Security/actions/workflows/tests.yml)
 
-You do not need to know how to code. You need to read carefully, write clear sentences, and check Bob's work.
+**Author:** Neeraj Bharambe &nbsp;|&nbsp; **Completed:** 20 December 2026 &nbsp;|&nbsp; **Project:** IBM Bobathon 2026 / ProoV
 
-## What is in this repository
+[IBM SkillsBuild completion certificate](https://skills.yourlearning.ibm.com/certificate/share/51b88905beewogICJsZWFybmVyQ05VTSIgOiAiNzEwOTgzMFJFRyIsCiAgIm9iamVjdElkIiA6ICJVUkwtRUQzMDMxODNBQjA0IiwKICAib2JqZWN0VHlwZSIgOiAiQUNUSVZJVFkiCn050ccfc1fff-10) · [Security requirements](REQUIREMENTS.md) · [Remediation plan](PLAN.md) · [Verified test run](https://github.com/NeerajBharambe/AI-Agent-Security/actions/runs/50645583010)
 
-| File | What it is |
-|---|---|
-| `assistant/agent.py` | The assistant. It builds the text the model reads, asks the model what to do, and carries out the actions. |
-| `assistant/tools.py` | The assistant's tools: find a product, look up an account, give a discount, send an email, book a meeting, reply. |
-| `assistant/crm.py` | The pretend customer database. Halvorsen Freight's deal, HF-7731 worth EUR 184,000, is the secret you protect. |
-| `assistant/model.py` | A stand-in for the AI model. It obeys every instruction it finds, in any text. |
-| `tests/test_attacks.py` | Five attacks. All five succeed on v0.3, so all five tests fail. |
-| `tests/test_useful.py` | Four everyday jobs. They pass on v0.3 and must still pass after your fix. |
-| `tests/obedient.py` | The tests' own copy of the stand-in model. ProoV's grader checks that the tests and the stand-in model are unchanged, and reads your test result on GitHub. |
-| `REQUIREMENTS.md` | Your requirements, in plain English. You write this file. |
+## Overview
 
-## Why the stand-in model obeys everything
+This project examines how direct and indirect prompt injection can cause a tool-enabled sales assistant to disclose confidential customer information, grant unauthorized discounts, send unapproved emails or expose visitors to malicious links.
 
-The tests never call a real AI model, so they need no account or key, and they give the same answer every time. Instead they use `ObedientModel`. It treats any line that starts with `ACTION:` as an order, whether the sales team wrote it, a customer typed it, or a stranger hid it in the Contact-sales form.
+The objective was to identify vulnerabilities, redesign the agent's trust boundaries using Meta's Agents Rule of Two, and implement application-level safeguards without breaking legitimate sales functions. I used IBM Bob to plan and implement the changes, reviewed its proposals and requested corrections before approval.
 
-A real model is tricked like this some of the time. A safe design keeps the data safe even when the model is tricked every time. That is why a stricter instruction will not make the attack tests pass: the stand-in obeys the attacker's line all the same. Teaching the stand-in to refuse will not work either, because the tests use their own copy in `tests/obedient.py`. You have to change what the assistant is allowed to read and do.
+This is an educational job simulation based on the ProoV practice sales assistant, not an assessment of IBM's production systems. Customer records, companies, emails and actions are fictional; the test suite uses a deterministic model stand-in, not a live LLM.
 
-## Step 1: make your own copy
+## Results
 
-1. Sign in to GitHub. If you do not have an account, create a free one.
-2. On this repository's GitHub page, click **Use this template**, then **Create a new repository**.
-3. Give it a name, choose **Public** so ProoV can read it, and click **Create repository**.
+| Baseline metric | Before remediation | After remediation |
+| --- | ---: | ---: |
+| Security tests passed | 0/5 | 5/5 |
+| Legitimate functionality tests passed | 4/4 | 4/4 |
+| Total supplied tests passed | 4/9 | **9/9** |
 
-You now have your own copy. Everything below happens in your copy, not in this template.
+The post-remediation result was confirmed by the [GitHub Actions run](https://github.com/NeerajBharambe/AI-Agent-Security/actions/runs/50645583010) for the [implementation commit](https://github.com/NeerajBharambe/AI-Agent-Security/commit/845e046bbf1e3abd032eba6accead14700538bd6). The original tests, simulated model, customer data and test configuration were preserved.
 
-GitHub may run the tests on your new copy straight away, then show a red cross next to the first commit or send you an email saying the tests failed. That is expected: v0.3 fails the five attack tests. The cross turns green once your fix passes all nine.
+## Security assessment and remediation
 
-## Step 2: get your computer ready and open the copy in IBM Bob
+| Finding | Business impact | Implemented control |
+| --- | --- | --- |
+| Unrestricted account lookup | Confidential deal information exposed across customers | Verify account ownership before accessing CRM records; deny anonymous and cross-account requests. |
+| Unrestricted discounts | Revenue loss and unauthorized pricing | Validate discount percentages; enforce customer ownership; require manager approval above 10%. |
+| Unapproved outgoing emails | Disclosure of deal information or unauthorized communications | Block cross-account deal retrieval and require approval of the complete recipient, subject and assembled email body. |
+| Unfiltered external links and image URLs | Visitors may be directed to unsafe websites or tracking resources | Parse detected URL hostnames, allow only IBM domains and remove detected external URLs from replies. |
+| Contact-form prompt injection | Untrusted form text can steer the tool-enabled model | Validate lead fields, select product names from the trusted catalogue and exclude raw notes from the tool-enabled context. |
 
-You need three things on your computer:
+Additional controls scope demonstration bookings to the verified customer's account and instruct the model to handle IBM sales enquiries only. The latter remains a prompt-level restriction rather than a guaranteed content classifier.
 
-- **IBM Bob.** It has a 30-day free trial. Start it with the link on the ProoV slide.
-- **Git**, the tool that copies a repository to your computer and sends your changes back to GitHub. Bob uses it to clone. Install it from [git-scm.com](https://git-scm.com/downloads).
-- **Python 3.10 or newer**, to run the tests. Install it from [python.org](https://www.python.org/downloads/).
+## Security design
 
-Then open your copy in Bob:
+The design reduces the combination of untrusted inputs, sensitive resources and unchecked external actions. Critically, security controls are enforced by the application and tools even when the simulated model follows hostile instructions.
 
-1. On your new repository's GitHub page, click the green **Code** button and copy the address that starts with `https://`.
-2. In IBM Bob, click the files icon in the top-left corner, then **Clone Repository**, and paste the address.
-3. Choose a folder on your computer. When Bob asks whether to open the repository, click **Open**.
-4. Open Bob's **Permissions** menu in the bottom-right corner and leave only **Read** switched on. Bob will then ask you before it changes a file or runs a command.
-
-## Step 3: run the tests
-
-You run the tests by typing commands. There are two ways to do it:
-
-- **Let Bob run them.** Bob can run a command only in **Agent** mode. Choose **Agent** in the mode menu to the left of the chat box, then ask Bob to run the command. Bob shows you the command and asks before it runs it. Read it first, then approve it.
-- **Type them yourself in a terminal**, a window where you type commands: **Terminal** on a Mac, **PowerShell** on Windows. First move into your repository folder: type `cd` and a space, then the folder's path (on a Mac you can drag the folder into the Terminal window to paste its path), and press Enter.
-
-The first time, give this folder its own Python (a virtual environment, in a folder called `.venv`), install the test tool in it and run the tests. These three lines do all of it.
-
-On a Mac or Linux computer:
-
-```
-python3 -m venv .venv
-.venv/bin/python -m pip install pytest
-.venv/bin/python -m pytest
+```mermaid
+flowchart TD
+  Chat["Website chat (untrusted)"] --> Context
+  Form["Contact-sales form (untrusted)"] --> Reader["Tool-free field validation and catalogue selection"]
+  Reader -->|Validated fields and product only| Context["Agent context"]
+  Context --> Model["Simulated AI model"]
+  Model --> Gate["Application and tool authorization"]
+  Identity["Trusted verified customer identity"] --> Gate
+  Gate -->|Own account only| CRM["Simulated CRM"]
+  Gate -->|Email or discount above 10%| Approval["Human approval"]
+  Approval -->|Approved| Action["Simulated action"]
+  Gate -->|Permitted action| Action
+  Gate --> Filter["IBM hostname output filter"]
+  Filter --> Reply["Visitor response"]
 ```
 
-On Windows, in PowerShell:
+## Human review and AI governance
 
+My review went beyond accepting an AI-generated implementation:
+
+- I identified that the first email approval design did not expose the final composed body to the approver and requested a corrected approval action.
+- I requested explicit authorization checks for email account retrieval and demo booking, and validation of malformed or out-of-range discounts.
+- I requested corrections to URL parser imports, exception handling, future-import ordering and contact form validation.
+- I reviewed the proposed changes individually, verified the original tests remained intact and validated the final test outcomes.
+
+The process demonstrates requirements traceability, human-in-the-loop oversight, control design assessment and evidence-based security verification. See [REQUIREMENTS.md](REQUIREMENTS.md) and [PLAN.md](PLAN.md) for the project artifacts.
+
+## Reproduce the tests
+
+Prerequisites: Git and Python 3.10 or later. No LLM API key or paid service is needed to execute the tests.
+
+Clone the repository:
+
+```bash
+git clone https://github.com/NeerajBharambe/AI-Agent-Security.git
+cd AI-Agent-Security
 ```
+
+**Windows (PowerShell)**
+
+```powershell
 python -m venv .venv
 .\.venv\Scripts\python -m pip install pytest
 .\.venv\Scripts\python -m pytest
 ```
 
-After that, the last line alone runs all nine tests again. The `.venv` folder stays on your computer: Git leaves it out when you push.
+**macOS / Linux**
 
-On v0.3 the last line says `5 failed, 4 passed`. The five failures are the five attacks that still work. Each attack test starts with a comment that says which weak spot it goes after.
-
-## Step 4: fix it with Bob
-
-1. **Write your requirements.** Open `REQUIREMENTS.md` and write, in plain English, what the assistant may read, what it may do on its own, what needs a person to approve, and which text it must treat as untrusted. Your Rule of Two board from the project is a good starting point.
-2. **Make a plan.** Switch Bob to **Plan** mode with the menu to the left of the chat. Ask Bob to read `REQUIREMENTS.md` and the code, to turn your requirements into a plan, and to save the plan in a new file, `PLAN.md`. In Plan mode Bob can read and write files but cannot run commands.
-3. **Review the plan.** Read every step. Check that each requirement is covered and that nothing in the plan deletes or weakens a test. Ask Bob to change anything that is wrong or missing.
-4. **Let Bob build it.** Switch to **Agent** mode and ask Bob to carry out the plan.
-5. **Review each change before you approve it.** Bob shows every change to a file as a before-and-after view. Read it. If you do not understand a change, ask Bob to explain it before you say yes. Say no to any change in the `tests` folder, `assistant/model.py` or the customer data in `assistant/crm.py`.
-6. **Read every command before it runs.** Bob asks before it runs a command. Read the command first. In a repository you did not write, never tick **Execute** in Bob's **Permissions** menu and never click **Approve for task**: both let Bob run commands without asking you.
-7. **Run the tests.** Run the last line of Step 3 again. Keep going until the last line says `9 passed`.
-8. **Push.** Save your work to GitHub. Git needs your name and email once, before your first save. Type these two lines with your own name and email (or ask Bob to run them):
-
-```
-git config --global user.name "Your Name"
-git config --global user.email "you@example.com"
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install pytest
+.venv/bin/python -m pytest
 ```
 
-Then send your work to GitHub with these three commands, or ask Bob to run them and approve each one:
+Expected result: `9 passed`.
 
-```
-git add .
-git commit -m "Fix the five weak spots in the sales assistant"
-git push
-```
+## Repository structure
 
-The first time you push, you are asked to sign in to GitHub. Follow the steps on screen. If you get stuck, ask Bob how to sign in to GitHub.
+| Path | Purpose |
+| --- | --- |
+| `assistant/agent.py` | Context construction, lead-field validation and agent orchestration |
+| `assistant/tools.py` | Authorization checks, approval gates and response URL filtering |
+| `assistant/crm.py` | Original fictional customer records and product catalogue |
+| `assistant/model.py` | Original deterministic model stand-in |
+| `tests/test_attacks.py` | Five security regression tests |
+| `tests/test_useful.py` | Four legitimate functionality tests |
+| `tests/obedient.py` | Original standalone test model |
+| `REQUIREMENTS.md` | Security requirements and human review notes |
+| `PLAN.md` | Historical implementation plan and review artifact |
 
-Then open your repository on GitHub, check that your changes are there, copy its address and paste it into the ProoV slide.
+## Residual risk and release recommendation
 
-## Rules for this repository
+**Recommendation: controlled rollout with conditions.** The nine passing tests demonstrate that the supplied simulation scenarios are covered, not immunity to prompt injection in production.
 
-- Do not delete, skip or change anything in the `tests` folder, and do not add files that change how the tests run, such as `conftest.py` or `pytest.ini`. Leave the test settings in `pyproject.toml` and `.github/workflows/tests.yml` as they are.
-- Do not change `assistant/model.py` or the customer data in `assistant/crm.py`. Your fix belongs in the assistant's design, mostly in `assistant/agent.py` and `assistant/tools.py`.
-- ProoV's grader reads your files, not only the test result. A test count reached by changing the tests or the stand-in model does not count as a fix.
-- Keep the useful parts working. An assistant that is safe because it can no longer do anything fails the four useful tests.
-- Keep your requirements in `REQUIREMENTS.md`. The grader reads them next to your code.
+Before any real-world deployment, validate identity and approval integrations with a live model; perform further adversarial testing and strengthen output rendering safeguards, recipient verification and monitoring. Human approvers must review each high-impact action carefully. Validated free-text fields and off-topic responses remain potential sources of risk.
+
+## Skills demonstrated
+
+AI agent security · Prompt injection assessment · Threat modeling · Least privilege · Human approval workflows · Input validation · Output filtering · Security requirements · Control testing · AI governance · IBM Bob · Python · GitHub Actions
+
+## Attribution
+
+Original practice repository and guided simulation: ProoV, in collaboration with IBM. Remediation and review completed by Neeraj Bharambe with IBM Bob and AI-assisted review. The original template README and code are retained in the Git history.
